@@ -22,7 +22,7 @@ The header, footer and layout are also defined there once and shared by every pa
 Styles are in `assets/css/site.css`. Behaviour (menu, slider, scroll animations, forms) is in `assets/js/site.js`.
 
 ## Adding photos
-- **Homepage slideshow:** save photos as `images/hero-teamwork.jpg` and `images/hero-mission.jpg`, about 1920×1080 and under 400 KB each.
+- **Homepage slideshow:** the Teamwork slide uses `images/hero-mission.jpg` (Lady Justice), and the Our Mission slide uses `images/hero-teamwork.jpg` (law books). Save replacement photos at about 1920×1080 and under 400 KB each.
   The site uses them automatically. Until they exist, the slides show the drawn navy and gold backgrounds.
 - **Team members:** add an 800×1200 portrait to `images/`, then add the person in `build.py`.
 

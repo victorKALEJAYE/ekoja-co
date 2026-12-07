@@ -11,8 +11,8 @@ import hashlib
 ROOT = Path(__file__).parent
 
 def _ver(rel):
-    """Short content hash, appended to asset URLs so browsers fetch the new file after each change."""
-    return hashlib.md5((ROOT / rel).read_bytes()).hexdigest()[:8]
+    """Short hash of a text asset, independent of the checkout's line endings."""
+    return hashlib.md5((ROOT / rel).read_text(encoding="utf-8").encode("utf-8")).hexdigest()[:8]
 
 FIRM = "O.J. Ekoja &amp; Co."
 PHONE_1, PHONE_1_TEL = "+234 816 919 8384", "+2348169198384"
@@ -125,12 +125,13 @@ ABOUT_SHORT = "The firm is distinguished by its commitment to excellence, prompt
 
 NAV = [("index.html", "Home", "home"), ("about.html", "About Us", "about"), ("practice-areas.html", "Practice Areas", "practice"),
        ("team.html", "Our Team", "team"), ("contact.html", "Contact Us", "contact")]
+CURRENT_PAGE_ATTR = ' class="active" aria-current="page"'
 
 # ---------------------------------------------------------------- layout
 def page(path, title, desc, nav_key, body, crumbs=None, body_class=""):
     depth = path.count("/")
     p = "../" * depth  # relative prefix back to site root
-    nav = "".join(f'<a href="{p}{href}"{" class=\"active\" aria-current=\"page\"" if key == nav_key else ""}>{label}</a>' for href, label, key in NAV)
+    nav = "".join(f'<a href="{p}{href}"{CURRENT_PAGE_ATTR if key == nav_key else ""}>{label}</a>' for href, label, key in NAV)
     title_bar = ""
     if crumbs:
         trail = f'<a href="{p}index.html">Home</a>' + "".join(
@@ -203,8 +204,9 @@ def page(path, title, desc, nav_key, body, crumbs=None, body_class=""):
 # ---------------------------------------------------------------- shared blocks
 def heading(label, title, center=False, text=""):
     cls = "heading center" if center else "heading"
+    kicker = f'<span class="label">{label}</span>' if label else ""
     t = f"<p>{text}</p>" if text else ""
-    return f'<div class="{cls}" data-anim><span class="label">{label}</span><h2>{title}</h2><div class="sep"></div>{t}</div>'
+    return f'<div class="{cls}" data-anim>{kicker}<h2>{title}</h2><div class="sep"></div>{t}</div>'
 
 def practice_card(a, p=""):
     return (f'<article class="card">{icon(a["icon"])}<h3>{a["title"]}</h3><p>{a["short"]}</p>'
@@ -214,8 +216,8 @@ def practice_grid(areas, p=""):
     return f'<div class="cards" data-stagger="0.2">{"".join(practice_card(a, p) for a in areas)}</div>'
 
 def strip(p=""):
-    return (f'<section class="strip"><div class="container"><h4 data-anim>We are ready to protect your interests.</h4>'
-            f'<a class="btn btn-outline-light" href="{p}contact.html" data-anim>Contact Us</a></div></section>')
+    return (f'<section class="strip"><div class="container"><h2>We are ready to protect your interests.</h2>'
+            f'<a class="btn btn-outline-light" href="{p}contact.html">Contact Us</a></div></section>')
 
 def art(size_cls="media-art"):
     return f'<div class="{size_cls}">{SCALES_MARK}</div>'
@@ -250,7 +252,7 @@ def sidebar_contact(p=""):
 def build_home():
     slides = f"""<section class="hero" aria-roledescription="carousel" aria-label="Introduction">
   <div class="slide">
-    <div class="slide-bg art-scales" data-photo="images/hero-teamwork.jpg"></div>
+    <div class="slide-bg art-scales" data-photo="images/hero-mission.jpg"></div>
     <div class="slide-art">{SCALES_MARK}</div>
     <div class="container slide-content">
       <span class="slide-kicker anim">{FIRM}</span>
@@ -260,7 +262,7 @@ def build_home():
     </div>
   </div>
   <div class="slide">
-    <div class="slide-bg art-library" data-photo="images/hero-mission.jpg"></div>
+    <div class="slide-bg art-library" data-photo="images/hero-teamwork.jpg"></div>
     <div class="container slide-content">
       <span class="slide-kicker anim">A dynamic, dedicated team of legal practitioners</span>
       <h2 class="letters">Our Mission</h2>
@@ -275,22 +277,44 @@ def build_home():
                 f'<div style="text-align:left">{practice_grid(PRACTICE[:3])}</div>'
                 f'<div class="after-cards" data-anim><a class="btn btn-outline" href="practice-areas.html">View All Practice Areas</a></div>'
                 f'</div></section>')
-    about = (f'<section class="section"><div class="container split">'
-             f'<div class="split-text">{heading("About us", "A dynamic, dedicated team of legal practitioners")}'
-             f'<p data-anim>{ABOUT_SHORT}</p><p data-anim>{PARTNER["bio"]}</p>'
-             f'<div class="btns" data-anim><a class="btn btn-navy" href="about.html">Read More</a></div></div>'
-             f'<div class="split-media" data-anim="fade"><div class="media-frame"><img src="{PARTNER["photo"]}" alt="{PARTNER["name"]}, Founding Partner" width="800" height="1200" loading="lazy"></div>'
-             f'<a class="media-caption" href="team/{PARTNER["slug"]}.html"><span class="label">Founding Partner</span><strong>{PARTNER["name"]}</strong></a></div>'
-             f'</div></section>')
+    about = f"""
+<section class="section">
+  <div class="container split">
+    <div class="split-text">
+      {heading("About us", "A dynamic, dedicated team of legal practitioners")}
+      <p data-anim>{ABOUT_SHORT}</p>
+      <p data-anim>{PARTNER["bio"]}</p>
+      <div class="btns" data-anim><a class="btn btn-navy" href="about.html">Read More</a></div>
+    </div>
+    <figure class="founder-figure" data-anim="fade">
+      <div class="split-media"><div class="media-frame"><img src="{PARTNER["photo"]}" alt="{PARTNER["name"]}" width="800" height="1200" loading="lazy"></div></div>
+      <figcaption class="media-caption">
+        <a href="team/{PARTNER["slug"]}.html"><span class="label">Founding Partner</span><strong>{PARTNER["name"]}</strong></a>
+      </figcaption>
+    </figure>
+  </div>
+</section>
+"""
     F = FREDRICK
-    people = (f'<section class="section"><div class="container split reverse">'
-              f'<div class="split-text">{heading("Our People", "Our Partners")}'
-              f'<p class="lead" data-anim>Our partners bring their collective experience together to deliver effective legal solutions and exceptional service to our clients.</p>'
-              f'<p class="person-name" data-anim>{F["name"]}</p>'
-              f'<span class="person-role" data-anim>{F["role"]}</span>'
-              f'<div class="btns" data-anim><a class="btn btn-navy" href="team/{F["slug"]}.html">View Profile</a><a class="btn btn-outline" href="team.html">Meet the Team</a></div></div>'
-              f'<div class="split-media" data-anim="fade"><div class="media-frame"><img src="{F["photo"]}" alt="{F["name"]}, {F["role"]}" width="{F["w"]}" height="{F["h"]}" loading="lazy"></div></div>'
-              f'</div></section>')
+    people = f"""
+<section class="section home-people">
+  <div class="container split reverse">
+    <div class="split-text">
+      {heading("", "Our People")}
+      <div class="people-intro" data-anim>
+        <p>Our people bring their collective experience together to deliver effective legal solutions and exceptional service to our clients. Through collaboration, professional expertise and a deep understanding of the law, we provide practical and strategic legal guidance.</p>
+        <p>Our focus remains on understanding our clients' needs, protecting their interests and achieving favourable outcomes.</p>
+      </div>
+      <div class="people-partner" data-anim>
+        <h3>{F["name"]}</h3>
+        <span class="person-role">{F["role"]}</span>
+      </div>
+      <div class="btns" data-anim><a class="btn btn-navy" href="team.html">Meet the Team</a></div>
+    </div>
+    <div class="split-media" data-anim="fade"><div class="media-frame"><img src="{F["photo"]}" alt="{F["name"]}, {F["role"]}" width="{F["w"]}" height="{F["h"]}" loading="lazy"></div></div>
+  </div>
+</section>
+"""
     body = slides + practice + about + strip() + values_section() + people + callback()
     page("index.html", "Barristers, Solicitors &amp; Legal Consultants, Abuja",
          "O.J. Ekoja & Co. is an Abuja law firm offering litigation, debt recovery, corporate advisory, due diligence, intellectual property, real estate, regulatory compliance and ADR services across Nigeria.",
@@ -308,7 +332,8 @@ ABOUT_TEXT = [
 def about_menu(active, p=""):
     items = [("about.html", "About Us", "about"), ("team.html", "Our Team", "team"),
              ("practice-areas.html", "Practice Areas", "practice"), ("contact.html", "Contact Us", "contact")]
-    links = "".join(f'<a href="{p}{h}"{" class=\"active\"" if k == active else ""}>{t}</a>' for h, t, k in items)
+    active_class = ' class="active"'
+    links = "".join(f'<a href="{p}{h}"{active_class if k == active else ""}>{t}</a>' for h, t, k in items)
     return f'<nav class="side-menu" aria-label="Company overview"><h4>Company Overview</h4>{links}</nav>'
 
 def build_about():
@@ -338,7 +363,7 @@ def build_practice_index():
 def build_practice_pages():
     p = "../"
     for a in PRACTICE:
-        menu = "".join(f'<a href="{x["slug"]}.html"{" class=\"active\" aria-current=\"page\"" if x is a else ""}>{x["title"]}</a>' for x in PRACTICE)
+        menu = "".join(f'<a href="{x["slug"]}.html"{CURRENT_PAGE_ATTR if x is a else ""}>{x["title"]}</a>' for x in PRACTICE)
         pts = "".join(f"<li>{t}</li>" for t in a["points"])
         body = (f'<section class="section"><div class="container with-sidebar">'
                 f'<aside><div class="sticky" data-anim><nav class="side-menu" aria-label="Practice areas"><h4>Practice Areas</h4>{menu}</nav>{sidebar_contact(p)}</div></aside>'
